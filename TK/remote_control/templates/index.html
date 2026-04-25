@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Robot Remote Control</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .panel {
+      width: min(90vw, 360px);
+      padding: 24px;
+      border-radius: 12px;
+      background: #111827;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      font-size: 1.2rem;
+    }
+    .grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 14px 10px;
+      font-weight: 600;
+      color: #fff;
+      background: #2563eb;
+      cursor: pointer;
+    }
+    button.stop {
+      background: #dc2626;
+    }
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    #status {
+      margin-top: 14px;
+      text-align: center;
+      min-height: 20px;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <h1>Remote Control</h1>
+    <section class="grid">
+      <span></span>
+      <button data-action="forward">Forward</button>
+      <span></span>
+
+      <button data-action="left">Left</button>
+      <button class="stop" data-action="stop">Stop</button>
+      <button data-action="right">Right</button>
+
+      <span></span>
+      <button data-action="backward">Backward</button>
+      <span></span>
+    </section>
+    <p id="status">Ready.</p>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const buttons = Array.from(document.querySelectorAll("button[data-action]"));
+
+    async function sendCommand(action) {
+      buttons.forEach((button) => { button.disabled = true; });
+      statusEl.textContent = `Sending: ${action}...`;
+
+      try {
+        const response = await fetch(`/command/${action}`, { method: "POST" });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || "Unknown error");
+        }
+        statusEl.textContent = `Executed: ${data.action}`;
+      } catch (error) {
+        statusEl.textContent = `Error: ${error.message}`;
+      } finally {
+        buttons.forEach((button) => { button.disabled = false; });
+      }
+    }
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => sendCommand(button.dataset.action));
+    });
+  </script>
+</body>
+</html>
